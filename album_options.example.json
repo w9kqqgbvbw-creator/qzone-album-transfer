@@ -1,0 +1,10 @@
+{
+  "_comment": "相册属性与清单的可定制配置示例。复制为 album_options.json 后按需修改；未设置的项采用脚本默认值。所有账号/ID/路径均在运行时通过环境变量传入，本文件不含真实数据。set_meta=false 可整体跳过相册属性设置；permission/album_class 设为 null 或空串表示不修改该项；baby_date 格式 YYYY-MM-DD，留空表示不填日期；make_list=true 才生成清单。",
+  "set_meta": true,
+  "permission": "3",
+  "baby_type": true,
+  "baby_date": "",
+  "album_class": "101",
+  "make_list": false,
+  "output_xlsx": "QQ空间相册转载清单.xlsx"
+}
