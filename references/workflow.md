@@ -69,14 +69,15 @@
 - **源图优先级**：`rawurl`（原图直链） > `hdurl`（高清） > `burl`（缩略图，兜底）；下载时带 `Referer: https://h5.qzone.qq.com/`，否则可能 403。
 - **上传画质档**：H5 上传弹窗（upload.html）中的 `photo_type_1` 为高清档，实测保住全尺寸；`photo_type_2` 为原图档但需黄钻权限。选择方式：定位 `[value="photo_type_1"]` 并 `click()` + `checked=true` + `change` 事件。
 - **连续上传的稳定性**：多次上传后弹窗 iframe 会堆叠、编辑弹窗 `modifyAlbum.html` 失效。每个相册操作前先 `close_dialogs()` + `goto_url` 整页刷新，并始终定位最后一个有效的 `iframe#photoUploadDialog`；上传弹窗改 `&a_id=<目标相册ID>` 后**必须** `contentWindow.location.reload()`。
-- **相册属性设置（modifyAlbum.html）**：
+- **相册属性设置（modifyAlbum.html / addAlbum.html）**：以下控件由 `album_options.json` + 环境变量驱动，可逐项开关或整体跳过（`SET_META=0`），均非写死：
   ```js
-  album_name.value = '<同名>';
-  js-baby-checkbox.click();          // 亲子类型
-  baby_date_year / baby_date_month / baby_date_day = 出生日期;  // 如 YYYY / M / D
-  album_class = '101';               // 人物分类
-  qzlimitsOptions = '3';             // 仅自己可见
+  album_name.value = '<同名>';                                   // 始终设为同名
+  js-baby-checkbox.click();                                      // 亲子类型（BABY_TYPE=1 时）
+  baby_date_year / baby_date_month / baby_date_day = 出生日期;    // 仅 BABY_DATE 非空时填
+  album_class = '101';                                           // 人物分类（ALBUM_CLASS 非空时）
+  qzlimitsOptions = '3';                                         // 仅自己可见（PERMISSION 非空时）
   ```
+  权限选项值参考：`3` 仅自己可见、`2` 仅好友可见、`1` 所有人可见（以页面实际枚举为准）；`PERMISSION=none` / `ALBUM_CLASS=none` 表示不修改该项。`_batchDel` 的 `album.priv` 跟随 `PERMISSION`（默认 3）。
 - **精确删除旧缩略图（保留视频）**：用 `api.photoList.getPhotoList` 分批查询（`pageNum=200` 循环 `pageStart` 直到取全，避免单次过大），筛出 `!x.is_video && (x.width || 0) <= 800`，调用 `api.photoList._batchDel({ album: {id, name, bgid:0, tplid:0, priv:3}, picArr: old })`。建议先 `SKIP_DELETE=1` 验证高清图无误再删除；删除进回收站可恢复。
 - **核对**：重查 `getPhotoList`，确认高清图（width > 800）数量与源图一致、旧 800px 图为 0、视频数未变。
 
@@ -109,3 +110,17 @@
   {"name": "示例相册B", "id": "<空间相册ID>", "count": 0, "videos": 0, "note": ""}
 ]
 ```
+
+`ALBUM_OPTIONS`（默认 `./album_options.json`，可选；环境变量优先级更高）驱动相册属性与清单生成：
+```json
+{
+  "set_meta": true,
+  "permission": "3",
+  "baby_type": true,
+  "baby_date": "",
+  "album_class": "101",
+  "make_list": false,
+  "output_xlsx": "QQ空间相册转载清单.xlsx"
+}
+```
+`SET_META=0` 整体跳过属性设置；`PERMISSION` / `ALBUM_CLASS` 置 `none` 表示不修改；`MAKE_LIST=1` 才生成清单（清单文案随配置同步）。
